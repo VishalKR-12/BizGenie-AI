@@ -1,0 +1,226 @@
+/* Placeholder stylesheet to satisfy index.html include.
+ * Tailwind styles are loaded via CDN; add any global overrides here if needed.
+ */
+body {
+  margin: 0;
+}
+
+/* Print Styles for Invoice - Print-Safe Mode */
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+    /* Disable animations and transitions */
+    animation: none !important;
+    transition: none !important;
+    /* Remove transforms */
+    transform: none !important;
+    /* Remove shadows */
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background: white !important;
+  }
+
+  /* Hide everything except print-safe invoice */
+  body > *:not(#invoice-preview-print-safe) {
+    display: none !important;
+  }
+  
+  /* Hide preview version */
+  #invoice-preview {
+    display: none !important;
+  }
+
+  /* Print-Safe Invoice Styling */
+  #invoice-preview-print-safe {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 210mm !important;
+    min-height: 297mm !important;
+    margin: 0 !important;
+    padding: 15mm !important;
+    box-shadow: none !important;
+    background: white !important;
+    background-color: white !important;
+    transform: none !important;
+    zoom: 1 !important;
+    scale: 1 !important;
+    display: block !important;
+    color: black !important;
+    /* Ensure print-safe layout */
+    overflow: visible !important;
+    page-break-inside: avoid !important;
+  }
+  
+  /* Legacy support for preview version if needed */
+  #invoice-preview {
+    display: none !important;
+  }
+
+  /* Preserve invoice styling */
+  #invoice-preview h1 {
+    font-size: 2.25rem !important;
+    font-weight: 700 !important;
+    color: #111827 !important;
+    margin-bottom: 0.5rem !important;
+  }
+
+  #invoice-preview h3 {
+    font-weight: 700 !important;
+    font-size: 1.125rem !important;
+    color: #219EFF !important;
+  }
+
+  #invoice-preview h4 {
+    font-weight: 700 !important;
+    color: #111827 !important;
+  }
+
+  /* Table styling */
+  #invoice-preview table {
+    width: 100% !important;
+    margin-bottom: 2rem !important;
+    border-collapse: collapse !important;
+    page-break-inside: avoid;
+  }
+
+  #invoice-preview thead tr {
+    border-bottom: 2px solid #f3f4f6 !important;
+  }
+
+  #invoice-preview th {
+    text-align: left !important;
+    padding: 0.75rem 0 !important;
+    font-size: 0.75rem !important;
+    font-weight: 700 !important;
+    color: #9ca3af !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.05em !important;
+  }
+
+  #invoice-preview th.text-right {
+    text-align: right !important;
+  }
+
+  #invoice-preview tbody tr {
+    border-bottom: 1px solid #f9fafb !important;
+    page-break-inside: avoid;
+  }
+
+  #invoice-preview td {
+    padding: 1rem 0 !important;
+    font-size: 0.875rem !important;
+    color: #374151 !important;
+  }
+
+  #invoice-preview td.text-right {
+    text-align: right !important;
+  }
+
+  /* Text colors - preserve original */
+  #invoice-preview .text-gray-900 {
+    color: #111827 !important;
+  }
+
+  #invoice-preview .text-gray-700 {
+    color: #374151 !important;
+  }
+
+  #invoice-preview .text-gray-600 {
+    color: #4b5563 !important;
+  }
+
+  #invoice-preview .text-gray-500 {
+    color: #6b7280 !important;
+  }
+
+  #invoice-preview .text-gray-400 {
+    color: #9ca3af !important;
+  }
+
+  #invoice-preview .text-primary-600 {
+    color: #219EFF !important;
+  }
+
+  /* Background colors */
+  #invoice-preview .bg-white {
+    background-color: white !important;
+  }
+
+  /* Spacing */
+  #invoice-preview .mb-8 {
+    margin-bottom: 2rem !important;
+  }
+
+  #invoice-preview .mb-12 {
+    margin-bottom: 3rem !important;
+  }
+
+  #invoice-preview .space-y-1 > * + * {
+    margin-top: 0.25rem !important;
+  }
+
+  #invoice-preview .space-y-2 > * + * {
+    margin-top: 0.5rem !important;
+  }
+
+  /* Summary section */
+  #invoice-preview .border-t {
+    border-top: 1px solid #e5e7eb !important;
+  }
+
+  #invoice-preview .pt-2 {
+    padding-top: 0.5rem !important;
+  }
+
+  #invoice-preview .mt-2 {
+    margin-top: 0.5rem !important;
+  }
+
+  /* Prevent page breaks */
+  #invoice-preview tr {
+    page-break-inside: avoid;
+  }
+
+  #invoice-preview .flex {
+    page-break-inside: avoid;
+  }
+
+  /* Layout utilities */
+  #invoice-preview .justify-between {
+    justify-content: space-between !important;
+  }
+
+  #invoice-preview .justify-end {
+    justify-content: flex-end !important;
+  }
+
+  #invoice-preview .text-right {
+    text-align: right !important;
+  }
+
+  #invoice-preview .text-left {
+    text-align: left !important;
+  }
+
+  /* Logo and images */
+  #invoice-preview img {
+    max-width: 100% !important;
+    height: auto !important;
+    display: block !important;
+    object-fit: cover !important;
+  }
+}
+
