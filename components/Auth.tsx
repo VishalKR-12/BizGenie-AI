@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
+import axios from 'axios';
 import { generateResponse } from '../services/geminiService';
 import { AuthResponse, Theme } from '../types';
 import { Mail, Loader2, Key, ArrowRight, ShieldCheck, Eye, EyeOff, Lock, Moon, Sun } from 'lucide-react';
@@ -154,15 +155,48 @@ export const Auth: React.FC<AuthProps> = ({ onLogin, theme, toggleTheme }) => {
         return;
     }
 
-    // Direct login without backend/JWT - simplified for demo purposes
     try {
-        // Simulate a successful login
-        const userId = `user_${Date.now()}`;
-        onLogin({ userId, email });
-    } catch (err) {
-        setError("Login failed. Please try again.");
+      if (isLogin) {
+        const response = await axios.post('http://localhost:5000/api/auth/login', {
+          email,
+          password,
+        });
+        const data = response.data;
+
+        if (data?.success && data.user) {
+          onLogin({ userId: data.user._id, email: data.user.email });
+        } else {
+          const message = data?.message || 'User credentials not found';
+          setError(message);
+          // Smoothly redirect to signup after a short delay
+          setTimeout(() => {
+            setIsLogin(false);
+          }, 2000);
+          setLoading(false);
+          return;
+        }
+      } else {
+        const response = await axios.post('http://localhost:5000/api/auth/signup', {
+          name,
+          email,
+          password,
+        });
+        const data = response.data;
+        onLogin({ userId: data._id, email: data.email });
+      }
+    } catch (err: any) {
+      if (isLogin) {
+        const message = err?.response?.data?.message || 'User credentials not found';
+        setError(message);
+        setTimeout(() => {
+          setIsLogin(false);
+        }, 2000);
+      } else {
+        const message = err?.response?.data?.message || 'Signup failed. Please try again.';
+        setError(message);
+      }
     } finally {
-        setLoading(false);
+      setLoading(false);
     }
   };
 

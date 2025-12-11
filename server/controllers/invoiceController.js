@@ -1,4 +1,23 @@
 const Invoice = require('../models/Invoice');
+const { DEMO_INVOICES } = require('../utils/demoData');
+
+const DEMO_USER_ID = 'demo_user_001';
+
+function getDemoInvoiceById(id) {
+  if (!id || typeof id !== 'string') return null;
+  if (!id.startsWith('demo_invoice_')) return null;
+  const parts = id.split('_');
+  const idxStr = parts[parts.length - 1];
+  const idx = Number.parseInt(idxStr, 10) - 1;
+  if (!Number.isInteger(idx) || idx < 0 || idx >= DEMO_INVOICES.length) return null;
+  const base = DEMO_INVOICES[idx];
+  return {
+    ...base,
+    _id: id,
+    userId: DEMO_USER_ID,
+    isDemo: true,
+  };
+}
 
 // @desc    Get all invoices for a user
 // @route   GET /api/invoices
@@ -9,6 +28,17 @@ const getInvoices = async (req, res) => {
     
     if (!userId) {
       return res.status(400).json({ message: 'User ID is required' });
+    }
+
+    // Demo account: return mock invoices without requiring a real MongoDB user
+    if (userId === DEMO_USER_ID) {
+      const demoInvoicesWithIds = DEMO_INVOICES.map((inv, idx) => ({
+        ...inv,
+        _id: `demo_invoice_${idx + 1}`,
+        userId,
+        isDemo: true,
+      }));
+      return res.json(demoInvoicesWithIds);
     }
 
     const invoices = await Invoice.find({ userId }).sort({ createdAt: -1 });
@@ -23,6 +53,11 @@ const getInvoices = async (req, res) => {
 // @access  Private
 const getInvoiceById = async (req, res) => {
   try {
+    const demoInvoice = getDemoInvoiceById(req.params.id);
+    if (demoInvoice) {
+      return res.json(demoInvoice);
+    }
+
     const invoice = await Invoice.findById(req.params.id);
     
     if (!invoice) {
@@ -58,6 +93,41 @@ const createInvoice = async (req, res) => {
   }
 };
 
+// @desc    Bulk create invoices
+// @route   POST /api/invoices/save
+// @access  Private
+const saveInvoicesBulk = async (req, res) => {
+  try {
+    const { userId, invoices } = req.body || {};
+
+    if (!userId || !Array.isArray(invoices) || invoices.length === 0) {
+      return res.status(400).json({ success: false, error: 'User ID and non-empty invoices array are required' });
+    }
+
+    // Basic validation of each invoice shape; they should match InvoiceData payloads
+    const docs = invoices.map((invoiceData) => {
+      if (!invoiceData || !invoiceData.invoice_details || !invoiceData.tax_summary) {
+        throw new Error('Invalid invoice payload in bulk request');
+      }
+
+      return {
+        userId,
+        isDemo: false,
+        ...invoiceData,
+      };
+    });
+
+    const result = await Invoice.insertMany(docs);
+
+    return res.status(201).json({ success: true, savedCount: result.length });
+  } catch (error) {
+    return res.status(500).json({ success: false, error: error.message });
+  }
+};
+
+// Legacy name kept for backward compatibility (not used by current frontend)
+const createInvoicesBulk = saveInvoicesBulk;
+
 // @desc    Update invoice
 // @route   PUT /api/invoices/:id
 // @access  Private
@@ -83,6 +153,12 @@ const updateInvoice = async (req, res) => {
 // @access  Private
 const deleteInvoice = async (req, res) => {
   try {
+    const demoInvoice = getDemoInvoiceById(req.params.id);
+    if (demoInvoice) {
+      // No-op delete for demo invoices
+      return res.json({ message: 'Demo invoice deleted successfully (no-op)' });
+    }
+
     const invoice = await Invoice.findById(req.params.id);
     
     if (!invoice) {
@@ -168,11 +244,123 @@ const getAnalytics = async (req, res) => {
   }
 };
 
+// @desc    Get invoice as JSON download
+// @route   GET /api/invoices/:id/json
+// @access  Private
+const getInvoiceJson = async (req, res) => {
+  try {
+    const demoInvoice = getDemoInvoiceById(req.params.id);
+    if (demoInvoice) {
+      res.setHeader('Content-Type', 'application/json');
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="invoice_${demoInvoice.invoice_details?.invoice_no || 'export'}.json"`
+      );
+      return res.status(200).send(demoInvoice);
+    }
+
+    const invoice = await Invoice.findById(req.params.id);
+    if (!invoice) {
+      return res.status(404).json({ message: 'Invoice not found' });
+    }
+
+    res.setHeader('Content-Type', 'application/json');
+    res.setHeader('Content-Disposition', `attachment; filename="invoice_${invoice.invoice_details?.invoice_no || 'export'}.json"`);
+    return res.status(200).send(invoice);
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
+  }
+};
+
+// @desc    Get invoice as CSV download
+// @route   GET /api/invoices/:id/csv
+// @access  Private
+const getInvoiceCsv = async (req, res) => {
+  try {
+    const demoInvoice = getDemoInvoiceById(req.params.id);
+    if (demoInvoice) {
+      const headers = [
+        'Invoice No',
+        'Date',
+        'Supplier',
+        'Customer',
+        'Item Description',
+        'Qty',
+        'Rate',
+        'Amount',
+        'Total',
+      ];
+
+      const rows = (demoInvoice.items || []).map((item) => [
+        `"${demoInvoice.invoice_details?.invoice_no || ''}"`,
+        `"${demoInvoice.invoice_details?.date || ''}"`,
+        `"${demoInvoice.supplier?.name || ''}"`,
+        `"${demoInvoice.customer?.name || ''}"`,
+        `"${item.description || ''}"`,
+        item.qty ?? '',
+        item.rate ?? '',
+        item.amount ?? '',
+        demoInvoice.tax_summary?.total ?? '',
+      ].join(','));
+
+      const content = [headers.join(','), ...rows].join('\n');
+
+      res.setHeader('Content-Type', 'text/csv');
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="invoice_${demoInvoice.invoice_details?.invoice_no || 'export'}.csv"`
+      );
+      return res.status(200).send(content);
+    }
+
+    const invoice = await Invoice.findById(req.params.id);
+    if (!invoice) {
+      return res.status(404).json({ message: 'Invoice not found' });
+    }
+
+    const headers = [
+      'Invoice No',
+      'Date',
+      'Supplier',
+      'Customer',
+      'Item Description',
+      'Qty',
+      'Rate',
+      'Amount',
+      'Total',
+    ];
+
+    const rows = (invoice.items || []).map((item) => [
+      `"${invoice.invoice_details?.invoice_no || ''}"`,
+      `"${invoice.invoice_details?.date || ''}"`,
+      `"${invoice.supplier?.name || ''}"`,
+      `"${invoice.customer?.name || ''}"`,
+      `"${item.description || ''}"`,
+      item.qty ?? '',
+      item.rate ?? '',
+      item.amount ?? '',
+      invoice.tax_summary?.total ?? '',
+    ].join(','));
+
+    const content = [headers.join(','), ...rows].join('\n');
+
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', `attachment; filename="invoice_${invoice.invoice_details?.invoice_no || 'export'}.csv"`);
+    return res.status(200).send(content);
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
+  }
+};
+
 module.exports = {
   getInvoices,
   getInvoiceById,
   createInvoice,
+  saveInvoicesBulk,
+  createInvoicesBulk,
   updateInvoice,
   deleteInvoice,
-  getAnalytics
+  getAnalytics,
+  getInvoiceJson,
+  getInvoiceCsv,
 };

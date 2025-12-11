@@ -144,21 +144,14 @@ export const Profile: React.FC<ProfileProps> = ({ initialData, onSave, userEmail
                  />
              </div>
              
-             {/* Edit Toggle */}
+             {/* Edit Toggle (only shows Edit button; saving handled by footer Save Profile button) */}
              <div className="absolute top-4 right-4 md:top-6 md:right-6">
-                {!isEditing ? (
+                {!isEditing && (
                     <button 
                         onClick={() => setIsEditing(true)}
                         className="flex items-center gap-2 px-3 py-1.5 md:px-4 md:py-2 bg-white/10 backdrop-blur-md hover:bg-white/20 text-white rounded-xl transition font-medium border border-white/20 text-sm md:text-base"
                     >
                         <Edit2 size={16} /> Edit Profile
-                    </button>
-                ) : (
-                    <button 
-                        onClick={handleSave}
-                        className="flex items-center gap-2 px-4 py-1.5 md:px-6 md:py-2 bg-white text-primary-600 hover:bg-surface-50 rounded-xl transition font-bold shadow-lg text-sm md:text-base"
-                    >
-                        <Save size={16} /> Save Changes
                     </button>
                 )}
              </div>

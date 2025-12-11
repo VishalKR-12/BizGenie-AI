@@ -71,6 +71,7 @@ export const Layout: React.FC<LayoutProps> = ({ currentView, setView, onLogout, 
           <NavItem view={ViewState.DASHBOARD} icon={LayoutDashboard} label="Dashboard" />
           <NavItem view={ViewState.INVENTORY} icon={Package} label="Inventory Hub" />
           <NavItem view={ViewState.INVOICE} icon={FileText} label="Invoice Extractor" />
+          <NavItem view={ViewState.INVOICES} icon={FileText} label="Invoices" />
           <NavItem view={ViewState.GENERATOR} icon={PenTool} label="Invoice Generator" />
           <NavItem view={ViewState.INSIGHTS} icon={Lightbulb} label="AI Intelligence" />
           
@@ -137,6 +138,7 @@ export const Layout: React.FC<LayoutProps> = ({ currentView, setView, onLogout, 
                 <NavItem view={ViewState.DASHBOARD} icon={LayoutDashboard} label="Dashboard" />
                 <NavItem view={ViewState.INVENTORY} icon={Package} label="Inventory Hub" />
                 <NavItem view={ViewState.INVOICE} icon={FileText} label="Invoice Extractor" />
+                <NavItem view={ViewState.INVOICES} icon={FileText} label="Invoices" />
                 <NavItem view={ViewState.GENERATOR} icon={PenTool} label="Invoice Generator" />
                 <NavItem view={ViewState.INSIGHTS} icon={Lightbulb} label="AI Intelligence" />
                 <NavItem view={ViewState.PROFILE} icon={UserCircle} label="Business Profile" />

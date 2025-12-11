@@ -7,6 +7,7 @@ const authRoutes = require('./server/routes/authRoutes');
 const invoiceRoutes = require('./server/routes/invoiceRoutes');
 const inventoryRoutes = require('./server/routes/inventoryRoutes');
 const demoRoutes = require('./server/routes/demoRoutes');
+const dashboardRoutes = require('./server/routes/dashboardRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -20,6 +21,7 @@ app.use('/api', apiRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/invoices', invoiceRoutes);
 app.use('/api/inventory', inventoryRoutes);
+app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/demo', demoRoutes);
 
 // Health Check

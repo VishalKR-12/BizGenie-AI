@@ -4,6 +4,7 @@ import { Layout } from './components/Layout';
 import { Auth } from './components/Auth';
 import { Dashboard } from './components/Dashboard';
 import { InvoiceUpload } from './components/InvoiceUpload';
+import { InvoicesList } from './components/InvoicesList';
 import { Inventory } from './components/Inventory';
 import { Insights } from './components/Insights';
 import { InvoiceGenerator } from './components/InvoiceGenerator';
@@ -73,9 +74,15 @@ export default function App() {
         if (data.businessProfile && data.businessProfile.name) {
           setVendorProfile(data.businessProfile);
         } else {
-          // No profile yet, force onboarding
-          setVendorProfile(null);
-          setCurrentView(ViewState.PROFILE);
+          // Check if profile exists in localStorage
+          const savedProfile = localStorage.getItem(`vendor_profile_${userId}`);
+          if (savedProfile) {
+            setVendorProfile(JSON.parse(savedProfile));
+          } else {
+            // No profile yet, force onboarding
+            setVendorProfile(null);
+            setCurrentView(ViewState.PROFILE);
+          }
         }
       }
     } catch (error) {
@@ -156,7 +163,16 @@ export default function App() {
           />
         );
       case ViewState.INVOICE:
-        return <InvoiceUpload onSave={handleSaveInvoice} userId={userId || undefined} />;
+        return (
+          <InvoiceUpload 
+            onSave={handleSaveInvoice} 
+            userId={userId || undefined}
+            // Navigate to invoices list after bulk save
+            onBulkSaveComplete={() => setCurrentView(ViewState.INVOICES)}
+          />
+        );
+      case ViewState.INVOICES:
+        return userId ? <InvoicesList userId={userId} /> : null;
       case ViewState.GENERATOR:
         return <InvoiceGenerator vendorProfile={vendorProfile} />;
       case ViewState.INVENTORY:

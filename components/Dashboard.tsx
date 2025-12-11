@@ -19,20 +19,37 @@ interface DashboardProps {
   userId?: string;
 }
 
+interface QuickStats {
+  totalUsers: number;
+  totalInvoices: number;
+  processedToday: number;
+  vendors: number;
+  totalProducts: number;
+  accuracy: number;
+  monthlyUploadCount: number;
+  failedCount: number;
+}
+
+interface PopularProduct {
+  name: string;
+  count: number;
+}
+
 export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, userName, userEmail, userLogo, userId }) => {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [chartView, setChartView] = useState<'monthly' | 'weekly'>('monthly');
+  const [monthlyChartData, setMonthlyChartData] = useState<{ name: string; income: number }[]>([]);
   const apiBase = 'http://localhost:5000';
   const isDemoUser = userId === 'demo_user_001';
-
-  // Mock data for new UI elements not provided by API yet
-  const recentOrders = [
-      { id: '#1023', product: 'Cement (50 Bags)', amount: '₹18,500', status: 'Pending', color: 'text-warning-500' },
-      { id: '#1022', product: 'Steel Rods 12mm', amount: '₹42,000', status: 'Completed', color: 'text-success-500' },
-      { id: '#1021', product: 'Excavation Service', amount: '₹8,000', status: 'Completed', color: 'text-success-500' },
-      { id: '#1020', product: 'Bricks (2000)', amount: '₹12,000', status: 'Cancelled', color: 'text-error-500' },
-  ];
+  const [inventoryStats, setInventoryStats] = useState<any | null>(null);
+  const [recentActivity, setRecentActivity] = useState<any[]>([]);
+  const [quickStats, setQuickStats] = useState<QuickStats | null>(null);
+  const [quickStatsLoading, setQuickStatsLoading] = useState(false);
+  const [quickStatsError, setQuickStatsError] = useState<string | null>(null);
+  const [popularProducts, setPopularProducts] = useState<PopularProduct[]>([]);
+  const [popularLoading, setPopularLoading] = useState(false);
+  const [popularError, setPopularError] = useState<string | null>(null);
 
   // Demo data ONLY for demo users
   const demoDashboardStats: DashboardStats = {
@@ -53,6 +70,42 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, userName, user
     inventory_alerts: ["Low stock: Cement (50 bags left)", "Reorder: Steel Rods"]
   };
 
+  const demoMonthlyChartData: { name: string; income: number }[] = [
+    { name: 'Jan', income: 4000 },
+    { name: 'Feb', income: 3000 },
+    { name: 'Mar', income: 2000 },
+    { name: 'Apr', income: 2780 },
+    { name: 'May', income: 1890 },
+    { name: 'Jun', income: 2390 },
+    { name: 'Jul', income: 3490 },
+    { name: 'Aug', income: 4200 },
+    { name: 'Sep', income: 3100 },
+  ];
+
+  const demoStockLevels = [
+    { name: 'Cement Bags', quantity: 120, status: 'In Stock', category: 'Materials' },
+    { name: 'Steel Rods', quantity: 80, status: 'In Stock', category: 'Materials' },
+    { name: 'Bricks', quantity: 5000, status: 'In Stock', category: 'Materials' },
+    { name: 'Concrete Mix', quantity: 45, status: 'Low Stock', category: 'Materials' },
+    { name: 'Safety Helmets', quantity: 30, status: 'In Stock', category: 'Safety' },
+  ];
+
+  const demoCategoryDistribution = [
+    { category: 'Materials', quantity: 5200 },
+    { category: 'Safety', quantity: 120 },
+    { category: 'Tools', quantity: 80 },
+    { category: 'Services', quantity: 40 },
+  ];
+
+  const demoInventoryTrend = [
+    { month: '2025-01', totalQty: 4000 },
+    { month: '2025-02', totalQty: 4300 },
+    { month: '2025-03', totalQty: 4200 },
+    { month: '2025-04', totalQty: 4500 },
+    { month: '2025-05', totalQty: 4400 },
+    { month: '2025-06', totalQty: 4600 },
+  ];
+
   useEffect(() => {
     const fetchData = async () => {
       // For static webpage (no userId), show nothing - empty state
@@ -63,9 +116,8 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, userName, user
       }
 
       try {
-        // Fetch real analytics data from API
-        const response = await fetch(`${apiBase}/api/invoices/analytics?userId=${userId}`);
-        
+        // Fetch real dashboard summary data from API
+        const response = await fetch(`${apiBase}/api/dashboard/summary?userId=${userId}`);
         if (response.ok) {
           const data = await response.json();
           if (data && data.dashboard_stats) {
@@ -85,7 +137,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, userName, user
           }
         }
         
-        // If API call fails or no data returned
+        // If API call fails or no data returned for invoices
         if (isDemoUser) {
           // Demo user - load demo data
           setStats(demoDashboardStats);
@@ -106,12 +158,125 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, userName, user
       }
     };
 
+    const fetchQuickStats = async () => {
+      if (!userId) return;
+      try {
+        setQuickStatsLoading(true);
+        setQuickStatsError(null);
+        const res = await fetch(`${apiBase}/api/dashboard/quick-stats?userId=${userId}`);
+        if (!res.ok) {
+          throw new Error(`Failed to fetch quick stats (${res.status})`);
+        }
+        const data = await res.json();
+        setQuickStats(data);
+      } catch (err: any) {
+        console.error('Failed to load quick stats', err);
+        setQuickStats(null);
+        setQuickStatsError(err.message || 'Failed to load quick stats');
+      } finally {
+        setQuickStatsLoading(false);
+      }
+    };
+
+    const fetchPopularProducts = async () => {
+      if (!userId) return;
+      try {
+        setPopularLoading(true);
+        setPopularError(null);
+        const res = await fetch(`${apiBase}/api/dashboard/popular-products?userId=${userId}`);
+        if (!res.ok) {
+          throw new Error(`Failed to fetch popular products (${res.status})`);
+        }
+        const data = await res.json();
+        setPopularProducts(Array.isArray(data) ? data : []);
+      } catch (err: any) {
+        console.error('Failed to load popular products', err);
+        setPopularProducts([]);
+        setPopularError(err.message || 'Failed to load popular products');
+      } finally {
+        setPopularLoading(false);
+      }
+    };
+
+    const fetchInventoryData = async () => {
+      if (!userId) return;
+
+      try {
+        const params = new URLSearchParams({ userId });
+        if (isDemoUser) params.append('isDemo', 'true');
+
+        const res = await fetch(`${apiBase}/api/inventory/stats?${params.toString()}`);
+        if (res.ok) {
+          const data = await res.json();
+          setInventoryStats(data);
+        } else {
+          setInventoryStats(null);
+        }
+      } catch (err) {
+        console.error('Failed to load inventory stats', err);
+        setInventoryStats(null);
+      }
+    };
+
+    const fetchActivity = async () => {
+      if (!userId) return;
+
+      try {
+        const params = new URLSearchParams({ userId, limit: '10' });
+        if (isDemoUser) params.append('isDemo', 'true');
+
+        const res = await fetch(`${apiBase}/api/inventory/activity?${params.toString()}`);
+        if (res.ok) {
+          const data = await res.json();
+          setRecentActivity(data);
+        } else {
+          setRecentActivity([]);
+        }
+      } catch (err) {
+        console.error('Failed to load inventory activity', err);
+        setRecentActivity([]);
+      }
+    };
+
+    const fetchMonthly = async () => {
+      if (!userId) return;
+      try {
+        const res = await fetch(`${apiBase}/api/dashboard/monthly?userId=${userId}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.monthly)) {
+            setMonthlyChartData(data.monthly);
+            return;
+          }
+        }
+        // Fallback for demo users if no data
+        if (isDemoUser) {
+          setMonthlyChartData(demoMonthlyChartData);
+        } else {
+          setMonthlyChartData([]);
+        }
+      } catch {
+        if (isDemoUser) {
+          setMonthlyChartData(demoMonthlyChartData);
+        } else {
+          setMonthlyChartData([]);
+        }
+      }
+    };
+
     fetchData();
+    fetchMonthly();
+    fetchInventoryData();
+    fetchActivity();
+    fetchQuickStats();
+    fetchPopularProducts();
     
     // Listen for inventory update events
     const handleInventoryUpdate = () => {
-      console.log('Inventory updated, refreshing dashboard analytics...');
+      console.log('Inventory updated, refreshing dashboard analytics & inventory stats...');
       fetchData();
+      fetchInventoryData();
+      fetchActivity();
     };
     
     window.addEventListener('inventory-updated', handleInventoryUpdate);
@@ -159,29 +324,18 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, userName, user
     );
   }
 
-  const MONTH_DATA = [
-      { name: 'Jan', income: 4000 },
-      { name: 'Feb', income: 3000 },
-      { name: 'Mar', income: 2000 },
-      { name: 'Apr', income: 2780 },
-      { name: 'May', income: 1890 },
-      { name: 'Jun', income: 2390 },
-      { name: 'Jul', income: 3490 },
-      { name: 'Aug', income: 4200 }, // Highlight
-      { name: 'Sep', income: 3100 },
-  ];
+  const currentChartData = isDemoUser ? demoMonthlyChartData : monthlyChartData;
 
-  const WEEKLY_DATA = [
-      { name: 'Mon', income: 800 },
-      { name: 'Tue', income: 1200 },
-      { name: 'Wed', income: 950 },
-      { name: 'Thu', income: 1100 },
-      { name: 'Fri', income: 1500 },
-      { name: 'Sat', income: 1800 },
-      { name: 'Sun', income: 600 },
-  ];
-
-  const currentChartData = chartView === 'monthly' ? MONTH_DATA : WEEKLY_DATA;
+  // Inventory-derived chart data
+  const stockLevelData = isDemoUser
+    ? demoStockLevels
+    : inventoryStats?.stockLevels || [];
+  const categoryDistributionData = isDemoUser
+    ? demoCategoryDistribution
+    : inventoryStats?.categoryDistribution || [];
+  const inventoryTrendData = isDemoUser
+    ? demoInventoryTrend
+    : inventoryStats?.monthlyTrend || [];
 
   // Derive Display Name
   const displayInitials = userName 
@@ -272,7 +426,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, userName, user
                             </div>
                             <div className="h-10 w-24">
                                 <ResponsiveContainer width="100%" height="100%">
-                                    <AreaChart data={MONTH_DATA}>
+                                    <AreaChart data={currentChartData}>
                                         <defs>
                                             <linearGradient id="colorSales" x1="0" y1="0" x2="0" y2="1">
                                                 <stop offset="5%" stopColor="#219EFF" stopOpacity={0.3}/>
@@ -303,7 +457,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, userName, user
                             </div>
                              <div className="h-10 w-24">
                                 <ResponsiveContainer width="100%" height="100%">
-                                    <AreaChart data={MONTH_DATA}>
+                                    <AreaChart data={currentChartData}>
                                         <defs>
                                             <linearGradient id="colorExp" x1="0" y1="0" x2="0" y2="1">
                                                 <stop offset="5%" stopColor="#2EE4CF" stopOpacity={0.3}/>
@@ -373,7 +527,160 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, userName, user
                     </div>
                 </div>
 
-                {/* 3. Popular Products Table */}
+                {/* 3. Inventory Overview (Stock Levels & Categories) */}
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 md:gap-6">
+                  {/* Stock Levels Bar Chart */}
+                  <div className="bg-white dark:bg-[#1C2431] p-5 md:p-6 rounded-2xl shadow-sm dark:shadow-none border border-transparent dark:border-surface-700">
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="text-lg font-bold text-text-light-primary dark:text-white">Inventory Stock Levels</h3>
+                      <span className="text-xs text-text-light-tertiary dark:text-gray-500">
+                        {stockLevelData.length > 0 ? `${stockLevelData.length} items` : 'No data yet'}
+                      </span>
+                    </div>
+                    {stockLevelData.length === 0 ? (
+                      <p className="text-sm text-text-light-tertiary dark:text-text-dark-tertiary">
+                        No inventory data yet. Add items in the Inventory Hub to see stock level visuals here.
+                      </p>
+                    ) : (
+                      <div className="h-56 w-full">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <BarChart data={stockLevelData.slice(0, 8)} barSize={28}>
+                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E4E7EE" opacity={0.2} />
+                            <XAxis
+                              dataKey="name"
+                              axisLine={false}
+                              tickLine={false}
+                              tick={{ fill: '#9CA3B5', fontSize: 11 }}
+                              dy={10}
+                              interval={0}
+                              tickFormatter={(value: string) => (value.length > 10 ? `${value.slice(0, 9)}…` : value)}
+                            />
+                            <YAxis
+                              axisLine={false}
+                              tickLine={false}
+                              tick={{ fill: '#9CA3B5', fontSize: 11 }}
+                              width={40}
+                            />
+                            <Tooltip
+                              cursor={{ fill: 'rgba(255,255,255,0.05)' }}
+                              contentStyle={{
+                                borderRadius: '12px',
+                                border: 'none',
+                                backgroundColor: '#1e293b',
+                                color: '#fff',
+                                boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)',
+                              }}
+                            />
+                            <Bar dataKey="quantity" fill="#4F46E5" radius={[6, 6, 0, 0]} />
+                          </BarChart>
+                        </ResponsiveContainer>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Category Distribution Pie Chart */}
+                  <div className="bg-white dark:bg-[#1C2431] p-5 md:p-6 rounded-2xl shadow-sm dark:shadow-none border border-transparent dark:border-surface-700">
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="text-lg font-bold text-text-light-primary dark:text-white">Category Distribution</h3>
+                      <span className="text-xs text-text-light-tertiary dark:text-gray-500">
+                        {categoryDistributionData.length > 0 ? `${categoryDistributionData.length} categories` : 'No data yet'}
+                      </span>
+                    </div>
+                    {categoryDistributionData.length === 0 ? (
+                      <p className="text-sm text-text-light-tertiary dark:text-text-dark-tertiary">
+                        Once you categorize inventory items, you will see how stock is distributed across categories.
+                      </p>
+                    ) : (
+                      <div className="h-56 w-full flex items-center">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <PieChart>
+                            <Pie
+                              data={categoryDistributionData}
+                              dataKey="quantity"
+                              nameKey="category"
+                              cx="50%"
+                              cy="50%"
+                              outerRadius={70}
+                              innerRadius={40}
+                              paddingAngle={3}
+                            >
+                              {categoryDistributionData.map((entry: any, index: number) => (
+                                <Cell
+                                  key={`cell-${index}`}
+                                  fill={["#4F46E5", "#22C55E", "#F97316", "#EC4899", "#06B6D4"][index % 5]}
+                                />
+                              ))}
+                            </Pie>
+                          </PieChart>
+                        </ResponsiveContainer>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* 4. Inventory Trend (Quantity Over Time) */}
+                <div className="bg-white dark:bg-[#1C2431] p-5 md:p-6 rounded-2xl shadow-sm dark:shadow-none border border-transparent dark:border-surface-700">
+                    <div className="flex items-center justify-between mb-4">
+                        <h3 className="text-lg font-bold text-text-light-primary dark:text-white">Inventory Trend</h3>
+                        <span className="text-xs text-text-light-tertiary dark:text-gray-500">
+                          {inventoryTrendData.length > 0 ? `${inventoryTrendData.length} periods` : 'No data yet'}
+                        </span>
+                    </div>
+                    {inventoryTrendData.length === 0 ? (
+                      <p className="text-sm text-text-light-tertiary dark:text-text-dark-tertiary">
+                        As you add and update items over time, this chart will show how total stock quantity evolves.
+                      </p>
+                    ) : (
+                      <div className="h-56 w-full">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <AreaChart data={inventoryTrendData}>
+                            <defs>
+                              <linearGradient id="invTrend" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="5%" stopColor="#22C55E" stopOpacity={0.4} />
+                                <stop offset="95%" stopColor="#22C55E" stopOpacity={0} />
+                              </linearGradient>
+                            </defs>
+                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E4E7EE" opacity={0.2} />
+                            <XAxis
+                              dataKey="month"
+                              axisLine={false}
+                              tickLine={false}
+                              tick={{ fill: '#9CA3B5', fontSize: 11 }}
+                              dy={10}
+                            />
+                            <YAxis
+                              axisLine={false}
+                              tickLine={false}
+                              tick={{ fill: '#9CA3B5', fontSize: 11 }}
+                              width={40}
+                            />
+                            <Tooltip
+                              cursor={{ fill: 'rgba(255,255,255,0.05)' }}
+                              contentStyle={{
+                                borderRadius: '12px',
+                                border: 'none',
+                                backgroundColor: '#1e293b',
+                                color: '#fff',
+                                boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)',
+                              }}
+                              labelFormatter={(label: string) => `Period: ${label}`}
+                              formatter={(value: any) => [`${value} units`, 'Total Qty']}
+                            />
+                            <Area
+                              type="monotone"
+                              dataKey="totalQty"
+                              stroke="#22C55E"
+                              strokeWidth={2}
+                              fillOpacity={1}
+                              fill="url(#invTrend)"
+                            />
+                          </AreaChart>
+                        </ResponsiveContainer>
+                      </div>
+                    )}
+                </div>
+
+                {/* 5. Popular Products Table (live data) */}
                 <div className="bg-white dark:bg-[#1C2431] p-5 md:p-6 rounded-2xl shadow-sm dark:shadow-none border border-transparent dark:border-surface-700">
                     <div className="flex items-center justify-between mb-6">
                         <h3 className="text-lg font-bold text-text-light-primary dark:text-white">Popular Products</h3>
@@ -384,42 +691,45 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, userName, user
                             View All
                         </button>
                     </div>
-                    <div className="overflow-x-auto -mx-5 md:-mx-6 px-5 md:px-6">
-                        <table className="min-w-[600px] w-full">
+                    {popularLoading && (
+                      <div className="py-6 text-sm text-text-light-muted dark:text-text-dark-muted">Loading popular products...</div>
+                    )}
+                    {!popularLoading && popularError && (
+                      <div className="mb-3 text-xs text-error-600 dark:text-error-400">{popularError}</div>
+                    )}
+                    {!popularLoading && !popularError && popularProducts.length === 0 && (
+                      <div className="py-6 text-sm text-text-light-muted dark:text-text-dark-muted">No popular products yet.</div>
+                    )}
+                    {!popularLoading && !popularError && popularProducts.length > 0 && (
+                      <div className="overflow-x-auto -mx-5 md:-mx-6 px-5 md:px-6">
+                        <table className="min-w-[400px] w-full">
                             <thead>
                                 <tr className="border-b border-surface-100 dark:border-surface-700">
                                     <th className="text-left py-3 text-xs font-semibold text-text-light-tertiary dark:text-gray-500 uppercase tracking-wider">Product Name</th>
-                                    <th className="text-left py-3 text-xs font-semibold text-text-light-tertiary dark:text-gray-500 uppercase tracking-wider">Category</th>
-                                    <th className="text-right py-3 text-xs font-semibold text-text-light-tertiary dark:text-gray-500 uppercase tracking-wider">Price</th>
-                                    <th className="text-right py-3 text-xs font-semibold text-text-light-tertiary dark:text-gray-500 uppercase tracking-wider">Status</th>
+                                    <th className="text-right py-3 text-xs font-semibold text-text-light-tertiary dark:text-gray-500 uppercase tracking-wider">Orders</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-surface-100 dark:divide-surface-700">
-                                {stats.top_items.slice(0, 4).map((item, idx) => (
+                                {popularProducts.map((item, idx) => (
                                     <tr key={idx} className="group hover:bg-surface-50 dark:hover:bg-surface-800/50 transition duration-150">
-                                        <td className="py-4">
+                                        <td className="py-3">
                                             <div className="flex items-center">
-                                                <div className="h-10 w-10 rounded-xl bg-surface-100 dark:bg-surface-700 flex items-center justify-center text-lg mr-3 shadow-inner flex-shrink-0">
+                                                <div className="h-9 w-9 rounded-xl bg-surface-100 dark:bg-surface-700 flex items-center justify-center text-lg mr-3 shadow-inner flex-shrink-0">
                                                     {['🧱', '🔩', '🔨', '🏗️'][idx % 4]}
                                                 </div>
                                                 <div>
                                                     <p className="text-sm font-semibold text-text-light-primary dark:text-white group-hover:text-primary-500 transition">{item.name}</p>
-                                                    <p className="text-xs text-text-light-muted dark:text-gray-500">Updated today</p>
+                                                    <p className="text-xs text-text-light-muted dark:text-gray-500">Top selling item</p>
                                                 </div>
                                             </div>
                                         </td>
-                                        <td className="py-4 text-sm text-text-light-secondary dark:text-gray-400">Construction</td>
-                                        <td className="py-4 text-right text-sm font-bold text-text-light-primary dark:text-white">₹{item.value.toLocaleString()}</td>
-                                        <td className="py-4 text-right">
-                                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-success-50 dark:bg-success-500/10 text-success-600 dark:text-success-400">
-                                                In Stock
-                                            </span>
-                                        </td>
+                                        <td className="py-3 text-right text-sm font-bold text-text-light-primary dark:text-white">{item.count}</td>
                                     </tr>
                                 ))}
                             </tbody>
                         </table>
-                    </div>
+                      </div>
+                    )}
                 </div>
             </div>
         </div>
@@ -428,43 +738,56 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, userName, user
         {/* On Mobile/Tablet: Stacks below main content. On Desktop: Fixed width sidebar */}
         <div className="w-full lg:w-80 bg-white dark:bg-[#1C2431] border-t lg:border-t-0 lg:border-l border-transparent dark:border-surface-700 p-4 md:p-6 flex flex-col gap-6 shrink-0">
              
-             {/* User Stats - Horizontal on mobile, stacked on desktop */}
+             {/* Quick Stats - live data */}
              <div className="bg-[#F4F6FA] dark:bg-[#0D1117] rounded-2xl p-4">
                  <h4 className="text-sm font-bold text-text-light-primary dark:text-white mb-4">Quick Stats</h4>
-                 <div className="grid grid-cols-2 gap-3">
+                 {quickStatsLoading && (
+                   <p className="text-xs text-text-light-muted dark:text-text-dark-muted">Loading quick stats...</p>
+                 )}
+                 {!quickStatsLoading && quickStatsError && (
+                   <p className="text-xs text-error-600 dark:text-error-400">{quickStatsError}</p>
+                 )}
+                 {!quickStatsLoading && !quickStatsError && !quickStats && (
+                   <p className="text-xs text-text-light-muted dark:text-text-dark-muted">No stats available yet.</p>
+                 )}
+                 {!quickStatsLoading && !quickStatsError && quickStats && (
+                   <div className="grid grid-cols-2 gap-3">
                      <div className="bg-white dark:bg-[#1C2431] p-3 rounded-xl shadow-sm text-center">
                          <ShoppingBag size={20} className="mx-auto text-primary-500 mb-1" />
-                         <p className="text-lg font-bold text-text-light-primary dark:text-white">124</p>
+                         <p className="text-lg font-bold text-text-light-primary dark:text-white">{quickStats.totalProducts}</p>
                          <p className="text-[10px] text-text-light-muted uppercase font-semibold">Products</p>
                      </div>
                      <div className="bg-white dark:bg-[#1C2431] p-3 rounded-xl shadow-sm text-center">
                          <User size={20} className="mx-auto text-secondary-500 mb-1" />
-                         <p className="text-lg font-bold text-text-light-primary dark:text-white">8.5k</p>
-                         <p className="text-[10px] text-text-light-muted uppercase font-semibold">Clients</p>
+                         <p className="text-lg font-bold text-text-light-primary dark:text-white">{quickStats.totalUsers}</p>
+                         <p className="text-[10px] text-text-light-muted uppercase font-semibold">Users</p>
                      </div>
-                 </div>
+                   </div>
+                 )}
              </div>
 
-             {/* Recent Orders - Scrollable on mobile if needed */}
+             {/* Recent Inventory Activity - backed by MongoDB */}
              <div className="flex-1">
                  <div className="flex items-center justify-between mb-4">
                     <h4 className="text-sm font-bold text-text-light-primary dark:text-white">Recent Activity</h4>
                     <button className="text-xs text-primary-500 hover:underline">See All</button>
                  </div>
                  <div className="space-y-3">
-                     {recentOrders.map((order, i) => (
-                         <div key={i} className="flex items-center justify-between p-3 rounded-xl hover:bg-surface-50 dark:hover:bg-surface-800/50 transition cursor-pointer border border-transparent hover:border-surface-200 dark:hover:border-surface-700">
+                     {recentActivity.length === 0 && (
+                       <p className="text-xs text-text-light-muted dark:text-gray-500">
+                         No inventory activity yet.
+                       </p>
+                     )}
+                     {recentActivity.map((act) => (
+                         <div key={act.id} className="flex items-center justify-between p-3 rounded-xl hover:bg-surface-50 dark:hover:bg-surface-800/50 transition cursor-pointer border border-transparent hover:border-surface-200 dark:hover:border-surface-700">
                              <div className="flex items-center gap-3">
                                  <div className="h-8 w-8 rounded-lg bg-surface-100 dark:bg-surface-700 flex items-center justify-center text-text-light-secondary dark:text-gray-400 text-xs font-bold flex-shrink-0">
-                                     {['CM', 'ST', 'EX', 'BR'][i]}
+                                     INV
                                  </div>
                                  <div className="min-w-0">
-                                     <p className="text-sm font-semibold text-text-light-primary dark:text-white truncate">{order.product}</p>
-                                     <p className="text-xs text-text-light-muted dark:text-gray-500 truncate">{order.id} • <span className={order.color}>{order.status}</span></p>
+                                     <p className="text-sm font-semibold text-text-light-primary dark:text-white truncate">{act.message}</p>
+                                     <p className="text-xs text-text-light-muted dark:text-gray-500 truncate">{new Date(act.timestamp).toLocaleString()}</p>
                                  </div>
-                             </div>
-                             <div className="text-right flex-shrink-0 ml-2">
-                                 <p className="text-sm font-bold text-text-light-primary dark:text-white">{order.amount}</p>
                              </div>
                          </div>
                      ))}

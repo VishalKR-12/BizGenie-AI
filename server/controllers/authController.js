@@ -35,28 +35,63 @@ const registerUser = async (req, res) => {
   }
 };
 
-// @desc    Auth user & get token
+// @desc    Auth user
 // @route   POST /api/auth/login
 // @access  Public
 const authUser = async (req, res) => {
-  const { email, password } = req.body;
-
   try {
+    const { email, password } = req.body || {};
+
+    console.log('🔐 Login attempt for email:', email);
+
+    // Basic field validation
+    if (!email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'User credentials not found',
+      });
+    }
+
     const user = await User.findOne({ email });
 
-    if (user && (await user.matchPassword(password))) {
-      res.json({
+    console.log('🔎 User found?', !!user);
+
+    // User must exist and password must match
+    if (!user) {
+      console.log('❌ Login failed: user not found');
+      return res.status(401).json({
+        success: false,
+        message: 'User credentials not found',
+      });
+    }
+
+    const passwordMatch = await user.matchPassword(password);
+    console.log('🔑 Password match?', passwordMatch);
+
+    if (!passwordMatch) {
+      console.log('❌ Login failed: password mismatch');
+      return res.status(401).json({
+        success: false,
+        message: 'User credentials not found',
+      });
+    }
+
+    // Successful login
+    return res.json({
+      success: true,
+      user: {
         _id: user._id,
         name: user.name,
         email: user.email,
         role: user.role,
-        businessProfile: user.businessProfile || {}
-      });
-    } else {
-      res.status(401).json({ message: 'Invalid email or password' });
-    }
+        businessProfile: user.businessProfile || {},
+      },
+    });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+    });
   }
 };
 

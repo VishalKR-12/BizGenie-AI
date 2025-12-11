@@ -14,6 +14,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 interface InvoiceUploadProps {
   onSave?: (invoice: InvoiceData) => void;
   userId?: string;
+  onBulkSaveComplete?: () => void;
 }
 
 interface BatchItem {
@@ -28,10 +29,11 @@ interface BatchItem {
     confidence?: number;
 }
 
-export const InvoiceUpload: React.FC<InvoiceUploadProps> = ({ onSave, userId }) => {
+export const InvoiceUpload: React.FC<InvoiceUploadProps> = ({ onSave, userId, onBulkSaveComplete }) => {
   const [queue, setQueue] = useState<BatchItem[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [isBatchProcessing, setIsBatchProcessing] = useState(false);
+  const [isSavingAll, setIsSavingAll] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const apiBase = 'http://localhost:5000';
   const isDemoUser = userId === 'demo_user_001';
@@ -309,9 +311,42 @@ export const InvoiceUpload: React.FC<InvoiceUploadProps> = ({ onSave, userId }) 
 
   const handleSaveAll = async () => {
       const successItems = queue.filter(item => item.status === 'success' && item.data);
-      
-      for (const item of successItems) {
-          await handleSave(item);
+
+      if (!userId || successItems.length === 0) {
+          return;
+      }
+
+      try {
+          setIsSavingAll(true);
+          const response = await fetch(`${apiBase}/api/invoices/save`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                  userId,
+                  invoices: successItems.map(item => item.data)
+              })
+          });
+
+          if (!response.ok) {
+              console.error('Bulk invoice save failed with status', response.status);
+              return;
+          }
+
+          const result = await response.json();
+          console.log('Bulk invoices saved:', result);
+          if (!result.success) {
+              console.error('Bulk save reported failure:', result.error);
+              return;
+          }
+          if (onBulkSaveComplete) {
+              onBulkSaveComplete();
+          } else {
+              alert('All invoices saved successfully.');
+          }
+      } catch (error) {
+          console.error('Failed to bulk save invoices:', error);
+      } finally {
+          setIsSavingAll(false);
       }
   };
 
@@ -583,9 +618,18 @@ export const InvoiceUpload: React.FC<InvoiceUploadProps> = ({ onSave, userId }) 
               <div className="p-4 border-t border-surface-200 dark:border-surface-700 bg-surface-50 dark:bg-surface-900/50">
                   <button 
                       onClick={handleSaveAll}
-                      className="w-full py-2.5 rounded-xl bg-success-500 hover:bg-success-700 text-black dark:text-white font-medium shadow-lg shadow-success-500/20 flex items-center justify-center gap-2 transition"
+                      disabled={isSavingAll}
+                      className="w-full py-2.5 rounded-xl bg-success-500 hover:bg-success-700 disabled:bg-success-400/70 text-black dark:text-white font-medium shadow-lg shadow-success-500/20 flex items-center justify-center gap-2 transition disabled:cursor-not-allowed"
                   >
-                      <CheckSquare size={18} /> Save All Processed ({stats.processed})
+                      {isSavingAll ? (
+                          <>
+                              <Loader2 size={18} className="animate-spin" /> Saving...
+                          </>
+                      ) : (
+                          <>
+                              <CheckSquare size={18} /> Save All Processed ({stats.processed})
+                          </>
+                      )}
                   </button>
               </div>
           )}
