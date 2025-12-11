@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createChatSession } from '../services/geminiService';
 import { ChatbotLogo } from './ChatbotLogo';
-import { Send, X, MessageSquare, Loader2, Sparkles, User, Minimize2 } from 'lucide-react';
+import { Send, X, Sparkles, Minimize2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 interface Message {

@@ -1,8 +1,7 @@
 
 import React, { useEffect, useState, useCallback } from 'react';
-import { generateResponse } from '../services/geminiService';
 import { InvoiceData } from '../types';
-import { Package, ArrowUpRight, ArrowDownRight, RefreshCw, Loader2, Search, Filter, ChevronDown, Check, Zap, Plus, Edit2, Trash2, Save, X, MoreHorizontal } from 'lucide-react';
+import { Package, ArrowUpRight, ArrowDownRight, RefreshCw, Loader2, Search, Filter, ChevronDown, Check, Zap, Plus, Edit2, Trash2, Save, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 interface StockItem {

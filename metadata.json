@@ -1,5 +1,0 @@
-{
-  "name": "BizGenie-AI",
-  "description": "An AI-powered MSME Business Automation Agent handling authentication, dashboard analytics, invoice extraction, and inventory management via Gemini.",
-  "requestFramePermissions": []
-}

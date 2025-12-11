@@ -110,7 +110,6 @@ const prepareElementForCapture = (element: HTMLElement): {
     element.style.transform = 'none';
     
     // Ensure element uses its natural size (remove any width/height constraints)
-    const computedStyle = window.getComputedStyle(element);
     const naturalWidth = element.scrollWidth || element.offsetWidth;
     const naturalHeight = element.scrollHeight || element.offsetHeight;
     

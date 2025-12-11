@@ -1,15 +1,13 @@
 
 import React, { useEffect, useState } from 'react';
-import { generateResponse } from '../services/geminiService';
-import { DashboardResponse, DashboardStats, ViewState } from '../types';
+import { DashboardStats, ViewState } from '../types';
 import { 
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area, PieChart, Pie, Cell 
 } from 'recharts';
 import { 
-    FileText, DollarSign, AlertTriangle, TrendingUp, Loader2, ArrowUpRight, Activity, 
-    Search, Bell, Settings, User, Briefcase, ShoppingBag, Star, TrendingDown, MoreHorizontal, UploadCloud, Plus 
+    FileText, TrendingUp, ArrowUpRight,
+    Search, Bell, Settings, User, ShoppingBag, TrendingDown, UploadCloud, Plus 
 } from 'lucide-react';
-import { motion } from 'framer-motion';
 
 interface DashboardProps {
   onNavigate: (view: ViewState) => void;
@@ -604,7 +602,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onNavigate, userName, user
                               innerRadius={40}
                               paddingAngle={3}
                             >
-                              {categoryDistributionData.map((entry: any, index: number) => (
+                              {categoryDistributionData.map((_entry: any, index: number) => (
                                 <Cell
                                   key={`cell-${index}`}
                                   fill={["#4F46E5", "#22C55E", "#F97316", "#EC4899", "#06B6D4"][index % 5]}

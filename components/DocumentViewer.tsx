@@ -46,7 +46,6 @@ export const DocumentViewer = forwardRef<DocumentViewerRef, DocumentViewerProps>
     const documentRef = useRef<HTMLDivElement>(null);
     const contentRef = useRef<HTMLDivElement>(null); // Ref for the actual invoice content
     const isPinchingRef = useRef(false);
-    const lastPinchDistanceRef = useRef(0);
 
     // Calculate container size on mount and resize
     useEffect(() => {

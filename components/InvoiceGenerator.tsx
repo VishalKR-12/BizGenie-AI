@@ -3,8 +3,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { generateInvoiceDraft } from '../services/geminiService';
 import { InvoiceDraft, VendorProfile } from '../types';
 import { 
-    Printer, Download, Wand2, Plus, Trash2, Save, 
-    ChevronLeft, ChevronRight, FileText, Settings, UserCircle, Briefcase, X 
+    Wand2, Plus, Trash2,
+    FileText, UserCircle, Briefcase, X 
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { DocumentViewer, DocumentViewerRef } from './DocumentViewer';
@@ -46,7 +46,7 @@ export const InvoiceGenerator: React.FC<InvoiceGeneratorProps> = ({ vendorProfil
     const [aiPrompt, setAiPrompt] = useState("");
     const [isGenerating, setIsGenerating] = useState(false);
     const [showAiModal, setShowAiModal] = useState(false);
-    const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
+    const [, setIsGeneratingPDF] = useState(false);
     const viewerRef = useRef<DocumentViewerRef>(null);
 
     // Effect to load vendor profile into form when available
@@ -249,7 +249,7 @@ export const InvoiceGenerator: React.FC<InvoiceGeneratorProps> = ({ vendorProfil
                         </h3>
                         
                         <div className="space-y-2">
-                            {formData.items.map((item, index) => (
+                            {formData.items.map((item) => (
                                 <div key={item.id} className="flex gap-2 items-start group flex-wrap sm:flex-nowrap">
                                     <div className="w-full sm:flex-1 space-y-1">
                                         <input 

@@ -5,9 +5,9 @@ import { extractInvoiceWithRegex } from '../services/regexService';
 import { InvoiceData } from '../types';
 import { 
     UploadCloud, CheckCircle, FileText, Loader2, AlertCircle, 
-    Sparkles, ChevronRight, X, FileCode, Download, Save, 
-    FileJson, FileSpreadsheet, ChevronDown, Layers, Trash2, 
-    Play, Plus, Eye, CheckSquare, RefreshCw, MoreVertical
+    Sparkles, X, FileCode, Download, Save, 
+    FileJson, FileSpreadsheet, Layers, Trash2, 
+    Play, Plus, CheckSquare
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 

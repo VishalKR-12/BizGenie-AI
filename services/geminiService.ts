@@ -1,5 +1,5 @@
 
-import { GoogleGenAI, Type, Schema } from "@google/genai";
+import { GoogleGenAI, Schema } from "@google/genai";
 import { BIZGENIE_SYSTEM_PROMPT, CHATBOT_SYSTEM_PROMPT, INVOICE_GEN_SYSTEM_PROMPT } from "../constants";
 
 // Resolve API key in both Vite (frontend) and Node contexts

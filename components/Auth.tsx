@@ -1,10 +1,9 @@
 
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { generateResponse } from '../services/geminiService';
-import { AuthResponse, Theme } from '../types';
-import { Mail, Loader2, Key, ArrowRight, ShieldCheck, Eye, EyeOff, Lock, Moon, Sun } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { Theme } from '../types';
+import { Mail, Loader2, ArrowRight, ShieldCheck, Eye, EyeOff, Lock, Moon, Sun } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { BizGenieLogo } from './Logo';
 
 // --- Typewriter Hook ---
